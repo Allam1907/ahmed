@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام الحضور والغياب</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js">
+    </script>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div id="toast"></div>
+    <!-- مودال بروفايل / تعديل -->
+    <div class="modal-overlay" id="profile-modal">
+        <div class="modal-box" id="profile-modal-box">
+            <div class="modal-header">
+                <h2 id="modal-title">👤 بروفايل الموظف</h2>
+                <button class="modal-close" id="profile-modal-close">✕</button>
+            </div>
+            <div id="profile-modal-content"></div>
+        </div>
+    </div>
+    <!-- مودال إعدادات الخطوط والورديات -->
+    <div class="modal-overlay" id="settings-modal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2>⚙️ إعدادات الورديات والخطوط</h2>
+                <button class="modal-close" id="settings-modal-close">✕</button>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+                <div>
+                    <h3 style="color:var(--amber);margin-bottom:12px;">☀️ صباحي</h3>
+                    <div id="check-sabahi"></div>
+                </div>
+                <div>
+                    <h3 style="color:#90b4ff;margin-bottom:12px;">🌙 مسائي</h3>
+                    <div id="check-masai"></div>
+                </div>
+            </div>
+            <button class="btn btn-primary" id="save-settings-btn" style="width:100%;margin-top:20px;">💾 حفظ الإعدادات</button>
+        </div>
+    </div>
+    <div class="drag-ghost" id="drag-ghost" style="display:none;"></div>
+
+    <div class="app">
+        <div class="page-title"><span>📋</span> نظام الحضور والغياب</div>
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="dashboard">🏠 الرئيسية</button>
+            <button class="tab-btn" data-tab="employees">👥 الموظفين</button>
+            <button class="tab-btn" data-tab="daily">✅ تسجيل يومي</button>
+            <button class="tab-btn" data-tab="monthly">📅 الجدول الشهري</button>
+            <button class="tab-btn" data-tab="summary">📊 الملخص</button>
+            <button class="tab-btn" data-tab="roster">🗂 القوام الأساسي</button>
+            <button class="tab-btn" data-tab="export">📥 تصدير إكسيل</button>
+        </div>
+        <!-- DASHBOARD -->
+        <div class="tab-page active" id="page-dashboard">
+            <div class="ctrl-row">
+                <label>الشهر:</label>
+                <input type="month" id="dash-month" />
+            </div>
+            <div id="dash-content"></div>
+        </div>
+        <!-- EMPLOYEES -->
+        <div class="tab-page" id="page-employees">
+            <div class="card">
+                <div class="card-title">إضافة موظف جديد</div>
+                <div class="form-row">
+                    <input type="text" id="emp-name" placeholder="اسم الموظف *" />
+                    <select id="emp-shift">
+                        <option value="">— الوردية —</option>
+                        <option value="sabahi">☀️ صباحي</option>
+                        <option value="masai">🌙 مسائي</option>
+                    </select>
+                    <select id="emp-line">
+                        <option value="">— الخط —</option>
+                    </select>
+                    <select id="emp-cat">
+                        <option value="">— الفئة —</option>
+                        <option value="moshrif">مشرفين</option>
+                        <option value="moshaghel">مشغلين</option>
+                        <option value="amal">عمال</option>
+                        <option value="sayek">سايقين كلارك</option>
+                        <option value="fixed">فنيين</option>
+                        <option value="loader">لودر</option>
+                        <option value="mosta3deen">مستبعدين</option>
+                    </select>
+                    <button class="btn btn-primary" id="add-emp-btn">+ إضافة</button>
+                    <button class="btn btn-danger-solid" id="delete-all-btn">🗑 مسح الكل</button>
+                </div>
+            </div>
+            <div style="margin-bottom:1rem;display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;">
+                <div style="display:flex;gap:8px;align-items:center;">
+                    <input type="text" id="search-emp" placeholder="🔍 ابحث عن موظف..."
+                    style="background:var(--bg3);border:1px solid var(--border2);color:var(--text);padding:9px 12px;border-radius:var(--radius-sm);font-size:13px;width:100%;max-width:320px;outline:none;transition:border-color .2s;"
+                    onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border2)'" />
+                    <span style="font-size:12px;color:var(--text3);" id="emp-count-label"></span>
+                </div>
+                <button class="settings-btn" id="open-settings-btn">⚙️ إعدادات الورديات والخطوط</button>
+            </div>
+            <div id="emp-list"></div>
+        </div>
+        <!-- DAILY -->
+        <div class="tab-page" id="page-daily">
+            <div class="ctrl-row">
+                <label>التاريخ:</label>
+                <input type="date" id="daily-date" />
+                <span id="daily-day-name" style="color:var(--text2);font-size:13px;"></span>
+            </div>
+            <div style="margin-bottom: 0.8rem;">
+                <input type="text" id="search-daily" placeholder="🔍 ابحث عن موظف..."
+                style="background:var(--bg3);border:1px solid var(--border2);color:var(--text);padding:9px 12px;border-radius:var(--radius-sm);font-size:13px;width:100%;max-width:320px;outline:none;transition:border-color .2s;"
+                onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border2)'" />
+            </div>
+            <div id="daily-list"></div>
+        </div>
+        <!-- MONTHLY -->
+        <div class="tab-page" id="page-monthly">
+            <div class="ctrl-row">
+                <label>الشهر:</label>
+                <input type="month" id="monthly-month" />
+            </div>
+            <div style="margin-bottom: 0.8rem;">
+                <input type="text" id="search-monthly" placeholder="🔍 ابحث عن موظف..."
+                style="background:var(--bg3);border:1px solid var(--border2);color:var(--text);padding:9px 12px;border-radius:var(--radius-sm);font-size:13px;width:100%;max-width:320px;outline:none;transition:border-color .2s;"
+                onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border2)'" />
+            </div>
+            <div class="legend">
+                <span><span class="dot" style="background:var(--green)"></span>حاضر (افتراضي)</span>
+                <span><span class="dot" style="background:var(--red)"></span>غائب</span>
+                <span><span class="dot" style="background:var(--text3)"></span>أيام مستقبلية</span>
+                <span><span class="dot" style="background:var(--bg3)"></span>إجازة (الخميس مسائي / الجمعة صباحي)</span>
+            </div>
+            <div class="monthly-wrap">
+                <table class="monthly-table" id="monthly-table"></table>
+            </div>
+        </div>
+        <!-- SUMMARY -->
+        <div class="tab-page" id="page-summary">
+            <div class="ctrl-row">
+                <label>التاريخ:</label>
+                <input type="date" id="summary-date" />
+                <span id="summary-day-name" style="color:var(--text2);font-size:13px;"></span>
+            </div>
+            <div class="metric-grid" id="summary-metrics"></div>
+            <div style="overflow-x:auto;border-radius:var(--radius);border:1px solid var(--border);">
+                <table class="summary-table" id="summary-table"></table>
+            </div>
+        </div>
+        <!-- ROSTER -->
+        <div class="tab-page" id="page-roster">
+            <div class="roster-date-bar">
+                <div style="display:flex;align-items:center;gap:10px;">
+                    <label>التاريخ:</label>
+                    <input type="date" id="roster-date" />
+                    <span id="roster-day" style="color:var(--text2);font-size:13px;"></span>
+                </div>
+                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                    <span style="font-size:11px;color:var(--text3);">💡 اسحب الأسماء لإعادة ترتيبها</span>
+                    <div class="roster-mode-btns">
+                        <button class="mode-btn active" id="mode-full">القوام الكامل</button>
+                        <button class="mode-btn" id="mode-present">الحاضرون فقط</button>
+                    </div>
+                </div>
+            </div>
+            <div id="roster-content"></div>
+        </div>
+        <!-- EXPORT -->
+        <div class="tab-page" id="page-export">
+            <div class="backup-btns">
+                <button class="btn" id="backup-btn">📥 نسخ احتياطي (JSON)</button>
+                <button class="btn" id="restore-btn">📤 استعادة نسخة</button>
+                <input type="file" id="restore-file" accept=".json" />
+            </div>
+            <div class="export-grid">
+                <div class="export-card">
+                    <h3>📅 كشف الحضور اليومي</h3>
+                    <p>كشف تفصيلي ليوم محدد بحالة كل موظف (حاضر = افتراضي، غائب = مسجل).</p>
+                    <div class="form-row"><input type="date" id="export-daily-date" /></div>
+                    <button class="btn-export" id="export-daily-btn">⬇ تصدير كشف اليوم</button>
+                </div>
+                <div class="export-card">
+                    <h3>📊 التراكمي الشهري</h3>
+                    <p>جدول شهري كامل يوماً بيوم مع إجماليات ونسب الغياب لكل موظف.</p>
+                    <div class="form-row"><input type="month" id="export-monthly-month" /></div>
+                    <button class="btn-export" id="export-monthly-btn">⬇ تصدير التراكمي</button>
+                </div>
+                <div class="export-card">
+                    <h3>🗂 التوزيعة (القوام الأساسي)</h3>
+                    <p>جدول التوزيع الكامل مقسّم بالخطوط والفئات للورديتين.</p>
+                    <div class="form-row"><input type="date" id="export-roster-date" /></div>
+                    <button class="btn-export" id="export-roster-btn">⬇ تصدير التوزيعة</button>
+                </div>
+            </div>
+            <div class="export-all-wrap">
+                <div style="flex:1;">
+                    <h3>📦 الملف الشامل — ٣ شيتات في ملف واحد</h3>
+                    <p>الكشف اليومي + التراكمي الشهري + التوزيعة.</p>
+                    <div class="export-all-inputs">
+                        <input type="date" id="export-all-date" />
+                        <input type="month" id="export-all-month" />
+                    </div>
+                    <button class="btn-export-all" id="export-all-btn">⬇ تصدير الملف الشامل</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/script.js"></script>
+</body>
+</html>
